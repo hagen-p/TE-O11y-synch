@@ -1,0 +1,13 @@
+{
+  "description": "ThousandEyes Admin Users Configuration - These users will always be created or kept in ThousandEyes independent of their presence in O11y",
+  "admins": [
+    {
+      "name": "Admin User 1",
+      "email": "admin1@example.com"
+    },
+    {
+      "name": "Admin User 2",
+      "email": "admin2@example.com"
+    }
+  ]
+}

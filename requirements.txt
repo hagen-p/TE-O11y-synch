@@ -5,8 +5,8 @@ pyyaml>=6.0
 # Kubernetes client (if needed for service discovery)
 kubernetes>=28.1.0
 
-# Scheduling
-schedule>=1.2.0
+# Scheduling (using APScheduler for more robust scheduling)
+APScheduler>=3.10.4
 
 # Logging
 python-json-logger>=2.0.7

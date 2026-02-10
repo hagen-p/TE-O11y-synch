@@ -1,0 +1,26 @@
+# TE-O11y-synch Service Configuration
+# Note: Sensitive values (API tokens) should be set via environment variables
+
+# Sync interval in minutes (how often to run the sync)
+# Can be overridden by SYNC_INTERVAL_MINUTES environment variable
+sync_interval_minutes: 60
+
+# Maximum time allowed for a sync operation before it's considered timed out
+# If a sync runs longer than this, the next scheduled sync may be skipped
+# Can be overridden by SYNC_TIMEOUT_MINUTES environment variable
+sync_timeout_minutes: 30
+
+# Path to ThousandEyes admins JSON file
+# Can be overridden by TE_ADMINS_FILE environment variable
+te_admins_file: config/te_admins.json
+
+# ThousandEyes API configuration
+# API token MUST be provided via TE_API_TOKEN environment variable
+te_api_url: https://api.thousandeyes.com/v7
+
+# Splunk Observability API configuration
+# API token MUST be provided via O11Y_API_TOKEN environment variable
+o11y_api_url: https://api.signalfx.com/v2
+
+# Logging configuration
+log_level: INFO
