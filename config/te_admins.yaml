@@ -1,0 +1,7 @@
+# ThousandEyes Admin Users Configuration
+# These users will be designated as admins and excluded from sync operations
+
+admins:
+  # Example entries (replace with actual admin emails)
+  # - admin1@example.com
+  # - admin2@example.com

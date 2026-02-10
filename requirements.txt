@@ -1,0 +1,15 @@
+# Core dependencies
+requests>=2.31.0
+pyyaml>=6.0
+
+# Kubernetes client (if needed for service discovery)
+kubernetes>=28.1.0
+
+# Scheduling
+schedule>=1.2.0
+
+# Logging
+python-json-logger>=2.0.7
+
+# Environment variable management
+python-dotenv>=1.0.0
