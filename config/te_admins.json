@@ -1,13 +1,156 @@
 {
-  "description": "ThousandEyes Admin Users Configuration - These users will always be created or kept in ThousandEyes independent of their presence in O11y",
+  "description": "ThousandEyes Admin Users Configuration - These users will always be created or kept in ThousandEyes independent of their presence in O11y. Role information is preserved to restore proper permissions.",
+  "lastUpdated": "2026-02-13T14:28:14Z",
+  "accountGroupId": "2114135",
   "admins": [
     {
-      "name": "Admin User 1",
-      "email": "admin1@example.com"
+      "name": "Alec Chamberlain",
+      "email": "aleccham@cisco.com",
+      "userId": "2372301",
+      "roles": [
+        {
+          "roleName": "Account Admin",
+          "roleId": "5672652",
+          "hasManagementPermissions": false,
+          "isBuiltin": true
+        }
+      ]
     },
     {
-      "name": "Admin User 2",
-      "email": "admin2@example.com"
+      "name": "Antonio Jimenez",
+      "email": "antonjim@thousandeyes.com",
+      "userId": "3323341",
+      "roles": [
+        {
+          "roleName": "Organization Admin",
+          "roleId": "5672653",
+          "hasManagementPermissions": true,
+          "isBuiltin": true
+        }
+      ]
+    },
+    {
+      "name": "Bill Grant",
+      "email": "bigrant@cisco.com",
+      "userId": "3573534",
+      "roles": [
+        {
+          "roleName": "Account Admin",
+          "roleId": "5672652",
+          "hasManagementPermissions": false,
+          "isBuiltin": true
+        }
+      ]
+    },
+    {
+      "name": "Derek Mitchell",
+      "email": "dmitch@cisco.com",
+      "userId": "3573536",
+      "roles": [
+        {
+          "roleName": "Account Admin",
+          "roleId": "5672652",
+          "hasManagementPermissions": false,
+          "isBuiltin": true
+        }
+      ]
+    },
+    {
+      "name": "Diana Omuoyo",
+      "email": "domuoyo@cisco.com",
+      "userId": "2653871",
+      "roles": [
+        {
+          "roleName": "Account Admin",
+          "roleId": "5672652",
+          "hasManagementPermissions": false,
+          "isBuiltin": true
+        }
+      ]
+    },
+    {
+      "name": "Eli Rodriguez",
+      "email": "riesgo@cisco.com",
+      "userId": "3586513",
+      "roles": [
+        {
+          "roleName": "Account Admin",
+          "roleId": "5672652",
+          "hasManagementPermissions": false,
+          "isBuiltin": true
+        }
+      ]
+    },
+    {
+      "name": "Jeremy Hicks",
+      "email": "jerehick@cisco.com",
+      "userId": "3573538",
+      "roles": [
+        {
+          "roleName": "Account Admin",
+          "roleId": "5672652",
+          "hasManagementPermissions": false,
+          "isBuiltin": true
+        }
+      ]
+    },
+    {
+      "name": "Pieter Hagen",
+      "email": "pihagen@cisco.com",
+      "userId": "3651991",
+      "roles": [
+        {
+          "roleName": "Account Admin",
+          "roleId": "5672652",
+          "hasManagementPermissions": false,
+          "isBuiltin": true
+        },
+        {
+          "roleName": "Organization Admin",
+          "roleId": "5672653",
+          "hasManagementPermissions": true,
+          "isBuiltin": true
+        }
+      ]
+    },
+    {
+      "name": "Robert Castley",
+      "email": "rcastley@cisco.com",
+      "userId": "3656604",
+      "roles": [
+        {
+          "roleName": "Account Admin",
+          "roleId": "5672652",
+          "hasManagementPermissions": false,
+          "isBuiltin": true
+        }
+      ]
+    },
+    {
+      "name": "Sarah Ware",
+      "email": "sarware@cisco.com",
+      "userId": "3573539",
+      "roles": [
+        {
+          "roleName": "Account Admin",
+          "roleId": "5672652",
+          "hasManagementPermissions": false,
+          "isBuiltin": true
+        }
+      ]
+    },
+    {
+      "name": "Tim Hard",
+      "email": "tihard@cisco.com",
+      "userId": "3573540",
+      "roles": [
+        {
+          "roleName": "Account Admin",
+          "roleId": "5672652",
+          "hasManagementPermissions": false,
+          "isBuiltin": true
+        }
+      ]
     }
   ]
 }

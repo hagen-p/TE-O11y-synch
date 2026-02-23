@@ -1,0 +1,414 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# TE-O11y-synch  –  Kubernetes Manifest
+#
+# Resources (in order):
+#   1. Namespace
+#   2. ServiceAccount
+#   3. ConfigMap       (runtime configuration)
+#   4. ConfigMap       (te_admins.json – mounted as a file)
+#   5. Deployment
+#   6. Service         (API server for manual sync and health checks)
+#   7. PodDisruptionBudget
+#
+# IMPORTANT: Deploy secrets first (see kubernetes/secrets.yaml)
+#
+# Deploy:
+#   kubectl apply -f kubernetes/secrets.yaml
+#   kubectl apply -f kubernetes/o11y_TE-synch.yaml
+#
+# Update image tag:
+#   kubectl set image deployment/te-o11y-synch \
+#     te-o11y-synch=ghcr.io/hagen-p/te-o11y-synch:<tag> -n te-o11y
+#
+# Trigger manual sync:
+#   kubectl exec -n te-o11y deployment/te-o11y-synch -- \
+#     curl -X POST http://localhost:8080/sync
+#   or from another pod:
+#   curl -X POST http://te-o11y-synch.te-o11y.svc.cluster.local/sync
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── 1. Namespace ─────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: te-o11y
+  labels:
+    app.kubernetes.io/name: te-o11y-synch
+    app.kubernetes.io/managed-by: kubectl
+
+---
+
+# ── 2. ServiceAccount ────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: te-o11y-synch
+  namespace: te-o11y
+  labels:
+    app.kubernetes.io/name: te-o11y-synch
+    app.kubernetes.io/component: service-account
+
+---
+
+# ── 3. ConfigMap  (runtime configuration) ────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: te-o11y-synch-config
+  namespace: te-o11y
+  labels:
+    app.kubernetes.io/name: te-o11y-synch
+    app.kubernetes.io/component: config
+data:
+  # ── ThousandEyes API ──────────────────────────────────────────────────────
+  TE_API_URL: "https://api.thousandeyes.com/v7"
+  TE_ACCOUNT_GROUP_ID: "2114135"
+
+  # ── Splunk Observability orgs ─────────────────────────────────────────────
+  # Add one NAME/URL block per org. Tokens come from the Secret above.
+  # Numbering must be sequential starting at 1; a missing TOKEN stops the scan.
+  O11Y_ORG_1_NAME: "Splunk Observability Demo"
+  O11Y_ORG_1_URL:  "https://api.eu0.signalfx.com/v2"
+  # O11Y_ORG_2_NAME: "Second Org"
+  # O11Y_ORG_2_URL:  "https://api.us0.signalfx.com/v2"
+
+  # ── Email filter (comma-separated; wildcards supported) ───────────────────
+  # Only O11y users whose email matches one of these patterns will be synced
+  # to ThousandEyes. Leave empty to sync all users.
+  O11Y_EMAIL_FILTER: "*.splunk.com,*.cisco.com,hagenpcjm@gmail.com"
+
+  # ── Sync schedule ─────────────────────────────────────────────────────────
+  SYNC_INTERVAL_MINUTES: "60"
+  SYNC_TIMEOUT_MINUTES: "30"
+
+  # ── File paths (relative to container WORKDIR /app) ───────────────────────
+  TE_ADMINS_FILE: "config/te_admins.json"
+
+  # ── API Server ────────────────────────────────────────────────────────────
+  API_PORT: "8080"
+
+  # ── Logging ───────────────────────────────────────────────────────────────
+  LOG_LEVEL: "INFO"
+
+  ## ── Optional / non-essential (uncomment to override) ─────────────────────
+  # LOG_FORMAT: "json"
+  # PYTHONUNBUFFERED: "1"
+
+---
+
+# ── 4. ConfigMap  (te_admins.json) ───────────────────────────────────────────
+# This ConfigMap contains the admin user list with their roles.
+# Update this when running update_te_admins_with_roles.sh and commit the result.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: te-o11y-synch-admins
+  namespace: te-o11y
+  labels:
+    app.kubernetes.io/name: te-o11y-synch
+    app.kubernetes.io/component: admin-config
+data:
+  te_admins.json: |
+    {
+      "description": "ThousandEyes Admin Users Configuration",
+      "lastUpdated": "2026-02-13T14:23:26Z",
+      "accountGroupId": "2114135",
+      "admins": [
+        {"name": "Alec Chamberlain",  "email": "aleccham@cisco.com",         "userId": "2372301", "roles": [{"roleName": "Account Admin",      "roleId": "5672652", "hasManagementPermissions": false, "isBuiltin": true}]},
+        {"name": "Antonio Jimenez",   "email": "antonjim@thousandeyes.com",  "userId": "3323341", "roles": [{"roleName": "Organization Admin", "roleId": "5672653", "hasManagementPermissions": true,  "isBuiltin": true}]},
+        {"name": "Bill Grant",        "email": "bigrant@cisco.com",          "userId": "3573534", "roles": [{"roleName": "Account Admin",      "roleId": "5672652", "hasManagementPermissions": false, "isBuiltin": true}]},
+        {"name": "Chris Crocco",      "email": "ccrocco@cisco.com",          "userId": "3680450", "roles": [{"roleName": "Regular User",       "roleId": "5672651", "hasManagementPermissions": false, "isBuiltin": true}]},
+        {"name": "dehorvat@cisco.com","email": "dehorvat@cisco.com",         "userId": "3679949", "roles": [{"roleName": "Account Admin",      "roleId": "5672652", "hasManagementPermissions": false, "isBuiltin": true}]},
+        {"name": "Derek Mitchell",    "email": "dmitch@cisco.com",           "userId": "3573536", "roles": [{"roleName": "Account Admin",      "roleId": "5672652", "hasManagementPermissions": false, "isBuiltin": true}]},
+        {"name": "Diana Omuoyo",      "email": "domuoyo@cisco.com",          "userId": "2653871", "roles": [{"roleName": "Account Admin",      "roleId": "5672652", "hasManagementPermissions": false, "isBuiltin": true}]},
+        {"name": "Eli Rodriguez",     "email": "riesgo@cisco.com",           "userId": "3586513", "roles": [{"roleName": "Account Admin",      "roleId": "5672652", "hasManagementPermissions": false, "isBuiltin": true}]},
+        {"name": "Jeremy Hicks",      "email": "jerehick@cisco.com",         "userId": "3573538", "roles": [{"roleName": "Account Admin",      "roleId": "5672652", "hasManagementPermissions": false, "isBuiltin": true}]},
+        {"name": "Pieter Hagen",      "email": "pihagen@cisco.com",          "userId": "3651991", "roles": [{"roleName": "Account Admin",      "roleId": "5672652", "hasManagementPermissions": false, "isBuiltin": true},
+                                                                                                             {"roleName": "Organization Admin", "roleId": "5672653", "hasManagementPermissions": true,  "isBuiltin": true}]},
+        {"name": "Robert Castley",    "email": "rcastley@cisco.com",         "userId": "3656604", "roles": [{"roleName": "Account Admin",      "roleId": "5672652", "hasManagementPermissions": false, "isBuiltin": true}]},
+        {"name": "Sarah Ware",        "email": "sarware@cisco.com",          "userId": "3573539", "roles": [{"roleName": "Account Admin",      "roleId": "5672652", "hasManagementPermissions": false, "isBuiltin": true}]},
+        {"name": "Tim Hard",          "email": "tihard@cisco.com",           "userId": "3573540", "roles": [{"roleName": "Account Admin",      "roleId": "5672652", "hasManagementPermissions": false, "isBuiltin": true}]}
+      ]
+    }
+
+---
+
+# ── 5. Deployment ────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: te-o11y-synch
+  namespace: te-o11y
+  labels:
+    app.kubernetes.io/name: te-o11y-synch
+    app.kubernetes.io/component: sync-service
+    app.kubernetes.io/version: "latest"
+spec:
+  # Only 1 replica – the scheduler must not run concurrently
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: te-o11y-synch
+  strategy:
+    # Recreate ensures the old pod is stopped before the new one starts,
+    # preventing two schedulers running at the same time.
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: te-o11y-synch
+        app.kubernetes.io/component: sync-service
+      annotations:
+        # Trigger a rolling restart when the ConfigMap changes
+        checksum/config: "placeholder-updated-by-ci"
+    spec:
+      serviceAccountName: te-o11y-synch
+
+      # Ensure graceful shutdown (matches STOPSIGNAL in Dockerfile)
+      terminationGracePeriodSeconds: 30
+
+      # Security context for the Pod
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 0
+        fsGroup: 0
+
+      containers:
+        - name: te-o11y-synch
+          image: ghcr.io/hagen-p/te-o11y-synch:latest
+          imagePullPolicy: Always
+
+          # Security context for the container
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false   # app writes /tmp heartbeat
+            capabilities:
+              drop: ["ALL"]
+
+          # ── Environment variables ──────────────────────────────────────────
+
+          env:
+            # ── From Secret ────────────────────────────────────────────────
+            - name: TE_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: te-o11y-synch-secrets
+                  key: TE_API_TOKEN
+
+            # ── O11y org tokens (from Secret) ──────────────────────────
+            - name: O11Y_ORG_1_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: te-o11y-synch-secrets
+                  key: O11Y_ORG_1_TOKEN
+            # - name: O11Y_ORG_2_TOKEN
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: te-o11y-synch-secrets
+            #       key: O11Y_ORG_2_TOKEN
+
+            # ── From ConfigMap ─────────────────────────────────────────────
+            - name: TE_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: te-o11y-synch-config
+                  key: TE_API_URL
+
+            - name: TE_ACCOUNT_GROUP_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: te-o11y-synch-config
+                  key: TE_ACCOUNT_GROUP_ID
+
+            # ── O11y org names and URLs (from ConfigMap) ───────────────────
+            - name: O11Y_ORG_1_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: te-o11y-synch-config
+                  key: O11Y_ORG_1_NAME
+
+            - name: O11Y_ORG_1_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: te-o11y-synch-config
+                  key: O11Y_ORG_1_URL
+
+            # - name: O11Y_ORG_2_NAME
+            #   valueFrom:
+            #     configMapKeyRef:
+            #       name: te-o11y-synch-config
+            #       key: O11Y_ORG_2_NAME
+            # - name: O11Y_ORG_2_URL
+            #   valueFrom:
+            #     configMapKeyRef:
+            #       name: te-o11y-synch-config
+            #       key: O11Y_ORG_2_URL
+
+            - name: O11Y_EMAIL_FILTER
+              valueFrom:
+                configMapKeyRef:
+                  name: te-o11y-synch-config
+                  key: O11Y_EMAIL_FILTER
+
+            - name: SYNC_INTERVAL_MINUTES
+              valueFrom:
+                configMapKeyRef:
+                  name: te-o11y-synch-config
+                  key: SYNC_INTERVAL_MINUTES
+
+            - name: SYNC_TIMEOUT_MINUTES
+              valueFrom:
+                configMapKeyRef:
+                  name: te-o11y-synch-config
+                  key: SYNC_TIMEOUT_MINUTES
+
+            - name: TE_ADMINS_FILE
+              valueFrom:
+                configMapKeyRef:
+                  name: te-o11y-synch-config
+                  key: TE_ADMINS_FILE
+
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: te-o11y-synch-config
+                  key: LOG_LEVEL
+
+            # ── API Server ──────────────────────────────────────────────────
+            - name: API_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: te-o11y-synch-config
+                  key: API_PORT
+
+            # API_TOKEN (optional - uncomment to enable authentication)
+            # - name: API_TOKEN
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: te-o11y-synch-secrets
+            #       key: API_TOKEN
+
+            ## ── Optional env vars (uncomment to enable) ───────────────────
+            # - name: LOG_FORMAT
+            #   value: "json"
+            # - name: PYTHONUNBUFFERED
+            #   value: "1"
+
+          # ── Volume mounts ─────────────────────────────────────────────────
+          volumeMounts:
+            # Mount te_admins.json from ConfigMap
+            - name: admins-config
+              mountPath: /app/config/te_admins.json
+              subPath: te_admins.json
+              readOnly: true
+
+            # Writable /tmp for heartbeat file used by HEALTHCHECK
+            - name: tmp
+              mountPath: /tmp
+
+          # ── Resource limits ───────────────────────────────────────────────
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
+
+          # ── Liveness probe ────────────────────────────────────────────────
+          # Checks the /health endpoint to ensure the API server is responding
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+              scheme: HTTP
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          # ── Readiness probe ───────────────────────────────────────────────
+          # Checks if the service is ready to accept traffic
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+              scheme: HTTP
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          # ── Startup probe ─────────────────────────────────────────────────
+          # Give the initial sync time to complete before liveness kicks in
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8080
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 18   # allow up to 3 minutes for startup
+
+      # ── Volumes ────────────────────────────────────────────────────────────
+      volumes:
+        - name: admins-config
+          configMap:
+            name: te-o11y-synch-admins
+
+        - name: tmp
+          emptyDir: {}
+
+      # ── Scheduling hints ───────────────────────────────────────────────────
+      restartPolicy: Always
+
+      # Prefer to run on a different node than any existing replica
+      # (relevant if replicas are ever scaled > 1 temporarily)
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: te-o11y-synch
+
+---
+
+# ── 6. Service ───────────────────────────────────────────────────────────────
+# Exposes the API server for manual sync triggers and health checks
+apiVersion: v1
+kind: Service
+metadata:
+  name: te-o11y-synch
+  namespace: te-o11y
+  labels:
+    app.kubernetes.io/name: te-o11y-synch
+    app.kubernetes.io/component: api-service
+spec:
+  type: ClusterIP    # internal access only; use Ingress for external access
+  selector:
+    app.kubernetes.io/name: te-o11y-synch
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 8080
+
+---
+
+# ── 7. PodDisruptionBudget ───────────────────────────────────────────────────
+# Allow K8s to drain nodes while keeping the service alive
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: te-o11y-synch-pdb
+  namespace: te-o11y
+  labels:
+    app.kubernetes.io/name: te-o11y-synch
+spec:
+  minAvailable: 0    # single-replica service; allow full disruption during drains
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: te-o11y-synch

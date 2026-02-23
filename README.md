@@ -24,6 +24,16 @@ For detailed sync logic documentation, see [SYNC_LOGIC.md](SYNC_LOGIC.md).
 
 ## Quick Start
 
+### Viewing Current Users
+
+Before testing the sync utility, you can view the current user list in ThousandEyes:
+
+1. Copy `.env.example` to `.env` and add your ThousandEyes API token
+2. List current TE users with their roles:
+   ```bash
+   ./list_te_users.sh
+   ```
+
 ### Testing Locally
 
 1. Copy `.env.example` to `.env` and add your Splunk O11y API token
@@ -70,9 +80,17 @@ Key configuration options:
 - `SYNC_INTERVAL_MINUTES` - How often to run sync (default: 60)
 - `SYNC_TIMEOUT_MINUTES` - Max time for sync operation (default: 30)
 - `TE_API_TOKEN` - ThousandEyes API token (required)
+- `TE_API_URL` - ThousandEyes API URL (default: https://api.thousandeyes.com/v7)
+- `TE_ACCOUNT_GROUP_ID` - ThousandEyes Account Group ID (required)
 - `O11Y_API_TOKEN` - Splunk O11y API token (required)
+- `O11Y_API_URL` - Splunk O11y API URL (default: https://api.signalfx.com/v2)
 
 See `.env.example` for all available environment variables.
+
+**Note:** To find your ThousandEyes Account Group ID, run:
+```bash
+python3 list_account_groups.py
+```
 
 ## Local Development
 

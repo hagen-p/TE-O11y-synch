@@ -51,15 +51,65 @@ class Config:
                         self.config.get('te_api_url', 'https://api.thousandeyes.com/v7'))
 
     @property
-    def o11y_api_token(self) -> str:
-        """Get Splunk O11y API token."""
-        return os.getenv('O11Y_API_TOKEN', '')
+    def te_account_group_id(self) -> str:
+        """Get ThousandEyes Account Group ID."""
+        return os.getenv('TE_ACCOUNT_GROUP_ID',
+                        self.config.get('te_account_group_id', ''))
 
     @property
-    def o11y_api_url(self) -> str:
-        """Get Splunk O11y API URL."""
-        return os.getenv('O11Y_API_URL',
-                        self.config.get('o11y_api_url', 'https://api.signalfx.com/v2'))
+    def o11y_orgs(self) -> List[Dict]:
+        """
+        Parse numbered O11y org environment variables into a list of org configs.
+
+        Reads O11Y_ORG_1_NAME / _TOKEN / _URL, O11Y_ORG_2_NAME / _TOKEN / _URL, …
+        until a gap in numbering is found.
+
+        Returns:
+            List of dicts with keys: name, api_token, api_url
+        """
+        orgs = []
+        i = 1
+        while True:
+            token = os.getenv(f'O11Y_ORG_{i}_TOKEN', '')
+            if not token:
+                break
+            orgs.append({
+                'name':      os.getenv(f'O11Y_ORG_{i}_NAME', f'O11y Org {i}'),
+                'api_token': token,
+                'api_url':   os.getenv(f'O11Y_ORG_{i}_URL',
+                                       'https://api.signalfx.com/v2'),
+            })
+            i += 1
+        return orgs
+
+    @property
+    def o11y_email_filter(self) -> List[str]:
+        """
+        Get email filter patterns for O11y users.
+        Returns a list of patterns that support wildcards (e.g., *.splunk.com)
+        and specific emails (e.g., user@example.com).
+        """
+        filter_str = os.getenv('O11Y_EMAIL_FILTER',
+                              self.config.get('o11y_email_filter', ''))
+        if not filter_str:
+            return []
+        # Split by comma and strip whitespace
+        return [pattern.strip() for pattern in filter_str.split(',') if pattern.strip()]
+
+    @property
+    def api_port(self) -> int:
+        """Get API server port."""
+        return int(os.getenv('API_PORT',
+                            self.config.get('api_port', 8080)))
+
+    @property
+    def api_token(self) -> str:
+        """
+        Get API authentication token.
+        If not set, API endpoints will be accessible without authentication.
+        """
+        return os.getenv('API_TOKEN',
+                        self.config.get('api_token', ''))
 
     def load_te_admins(self) -> List[Dict[str, str]]:
         """Load ThousandEyes admins from JSON file."""

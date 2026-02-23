@@ -2,12 +2,14 @@
 import signal
 import sys
 import time
+import threading
 from datetime import datetime
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 
 from config import Config
 from sync_service import SyncService
+from api import run_api_server
 
 
 class SyncScheduler:
@@ -31,7 +33,7 @@ class SyncScheduler:
         sys.exit(0)
 
     def start(self):
-        """Start the scheduled sync service."""
+        """Start the scheduled sync service and API server."""
         sync_interval = self.config.sync_interval_minutes
         timeout = self.config.sync_timeout_minutes
 
@@ -41,8 +43,21 @@ class SyncScheduler:
         print(f"Sync interval: {sync_interval} minutes")
         print(f"Sync timeout: {timeout} minutes")
         print(f"TE Admins file: {self.config.te_admins_file}")
+        print(f"API port: {self.config.api_port}")
         print(f"Started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"{'='*60}\n")
+
+        # Start API server in background thread
+        api_thread = threading.Thread(
+            target=run_api_server,
+            args=(self.sync_service, self.config),
+            daemon=True,
+            name='api-server'
+        )
+        api_thread.start()
+
+        # Give API server a moment to start
+        time.sleep(2)
 
         # Add the sync job to the scheduler
         self.scheduler.add_job(

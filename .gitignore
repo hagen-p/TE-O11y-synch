@@ -139,3 +139,4 @@ Thumbs.db
 secrets/
 credentials.json
 config.local.yaml
+kubernetes/secrets.yaml
